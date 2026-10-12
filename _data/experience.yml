@@ -8,7 +8,7 @@
   stack: Python, TypeScript, Go, PostgreSQL, RabbitMQ, Kubernetes, GCP/AWS/Azure
   description: >
     Working on Taskcluster, the task-execution platform that runs Mozilla's CI/CD pipelines (hundreds of thousands of tasks daily).<br/>
-    De-facto owner of worker-manager and cloud provisioning across GCP, AWS and Azure; focus on reliability, observability, cost, security, and ML/AI tooling.<br/>
+    Owner of worker-manager and cloud provisioning across GCP, AWS and Azure; focus on reliability, observability, cost, security, and ML/AI tooling.<br/>
     Node.js, Python, Go, Postgres, RabbitMQ, Docker, Kubernetes, LightGBM, Prometheus/Grafana.<br/>
   achievements:
     - Built Queue Forecasting, an ML system (LightGBM) predicting CI task wait and run times (p50/p90) for every scheduled task, with anomaly detection and live dashboards
@@ -22,6 +22,22 @@
     - Triaged and fixed security issues across the platform (SSRF, GCP metadata injection, GraphQL scope-elevation)
     - Migrated the codebase to ESM modules and enabled the whole project to run locally via docker-compose
     - Introduced a team intake/prioritization model to manage reactive load and protect planned work
+
+- name: Freelance
+  type: freelance
+  url: '#'
+  location: remote
+  position: AI Engineer
+  dates: 2025 - present
+  stack: Python, FastAPI, Pydantic AI, llama_index, Docling, Databricks, DuckDB
+  description: >
+    Building LLM agents for a real-estate analytics platform with Pydantic AI, OpenAI and Anthropic models.
+  achievements:
+    - Document Q&A chatbot with RAG and citations, and a "talk to your data" agent that answers with SQL-backed tables, charts and maps
+    - Multi-tenant, permission-scoped data access for agents
+    - Report generation in Excel, PowerPoint, Word and PDF using client templates
+    - Cut cost per report from ~$15 to ~$1 through prompt caching and context management
+    - User-authored AI workflows and an evaluation suite for answer quality
 
 - name: elucidate.co
   type: fulltime
@@ -43,7 +59,7 @@
   achievements:
     - Developed customer portal and admin applications
     - Designed scalable microservice architecture for data processing
-    - Removed downtime on failed deployments
+    - Removed downtime on failed deployments (GLB, ingress)
     - Decreased build times using dedicated nodes and cached builds
     - Implemented 100+ custom report components
     - Successfully implemented ISO27001 certification requirements

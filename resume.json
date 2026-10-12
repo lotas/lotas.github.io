@@ -1,7 +1,7 @@
 {
   "basics": {
     "name": "Yaraslau Kurmyza",
-    "label": "Fullstack Developer",
+    "label": "Staff Software Engineer: backend, cloud infrastructure and AI agents, distributed systems",
     "picture": "",
     "email": "yaraslau.kurmyza@gmail.com",
     "phone": "",
@@ -30,11 +30,37 @@
   "work": [
     {
       "company": "Mozilla",
-      "position": "Senior Software Engineer",
+      "position": "Staff Software Engineer",
       "website": "https://mozilla.com",
       "startDate": "2022-01-15",
-      "summary": "Service engineering",
-      "highlights": []
+      "summary": "Working on Taskcluster, the task-execution platform that runs Mozilla's CI/CD pipelines (hundreds of thousands of tasks daily). Owner of worker-manager and cloud provisioning across GCP, AWS and Azure; focus on reliability, observability, cost, security, and ML/AI tooling. Node.js, Python, Go, Postgres, RabbitMQ, Docker, Kubernetes, LightGBM, Prometheus/Grafana.",
+      "highlights": [
+        "Built Queue Forecasting, an ML system (LightGBM) predicting CI task wait and run times (p50/p90) for every scheduled task, with anomaly detection and live dashboards",
+        "Created tc-logview, a schema-aware log-investigation tool with built-in Claude Code skills, adopted across RelOps, RelEng and other teams",
+        "Cut Azure worker provisioning time ~3-4x (≈10-20 min down to 3-5 min) by moving to ARM templates, reducing idle-VM cost and CI latency",
+        "Reduced 502 load balancer errors from 50k daily to 0",
+        "Authored and shipped RFCs for worker-manager launch configs and task/run priority",
+        "Migrated platform observability to MozCloud/Grafana; added worker-manager and Azure rate-limit metrics",
+        "Redesigned worker lifecycle into a provisioner-centered termination policy (minCapacity, launch configs)",
+        "Diagnosed and fixed provisioning regressions causing tens of thousands of zombie / claim-expired workers",
+        "Triaged and fixed security issues across the platform (SSRF, GCP metadata injection, GraphQL scope-elevation)",
+        "Migrated the codebase to ESM modules and enabled the whole project to run locally via docker-compose",
+        "Introduced a team intake/prioritization model to manage reactive load and protect planned work"
+      ]
+    },
+    {
+      "company": "",
+      "position": "AI Engineer (freelance)",
+      "website": "",
+      "startDate": "2025",
+      "summary": "Building LLM agents for a real-estate analytics platform with Pydantic AI, OpenAI and Anthropic models. Stack: Python, FastAPI, Pydantic AI, llama_index, Docling, Databricks, DuckDB.",
+      "highlights": [
+        "Document Q&A chatbot with RAG and citations, and a \"talk to your data\" agent that answers with SQL-backed tables, charts and maps",
+        "Multi-tenant, permission-scoped data access for agents",
+        "Report generation in Excel, PowerPoint, Word and PDF using client templates",
+        "Cut cost per report from ~$15 to ~$1 through prompt caching and context management",
+        "User-authored AI workflows and an evaluation suite for answer quality"
+      ]
     },
     {
       "company": "Elucidate",
@@ -233,63 +259,94 @@
   "publications": [],
   "skills": [
     {
-      "name": "Backend Development",
-      "level": "Master",
+      "name": "AI/LLM",
+      "level": "",
       "keywords": [
-        "PHP",
+        "Pydantic AI",
+        "OpenAI & Anthropic APIs",
+        "AI agents",
+        "tool calling",
+        "RAG"
+      ]
+    },
+    {
+      "name": "Backend",
+      "level": "",
+      "keywords": [
         "Node.js",
-        "ASP.net",
         "Python",
         "Go"
       ]
     },
     {
-      "name": "Frontend Development",
-      "level": "Master",
+      "name": "Cloud",
+      "level": "",
       "keywords": [
-        "ES6/7",
-        "Angular.js",
-        "React, ReactNative, Redux",
-        "WebRTC"
+        "AWS",
+        "GCP",
+        "Azure",
+        "on-prem"
       ]
     },
     {
-      "name": "Devops",
+      "name": "Architecture",
       "level": "",
       "keywords": [
-        "AWS services",
-        "Monitoring",
-        "Linux administration",
-        "Docker"
+        "distributed systems",
+        "microservices",
+        "event-driven design"
       ]
     },
     {
-      "name": "Native Mobile Development",
+      "name": "Infra",
       "level": "",
       "keywords": [
-        "Android (Java)",
-        "ReactNative (iOS/Android)"
+        "Docker",
+        "Kubernetes",
+        "Serverless",
+        "Terraform",
+        "Helm"
       ]
     },
     {
-      "name": "Other",
+      "name": "CI/CD & Observability",
       "level": "",
       "keywords": [
-        "Project management",
-        "Test driven development",
-        "Mentoring "
+        "Firefox CI",
+        "GitHub Actions",
+        "GitLab CI",
+        "Prometheus",
+        "Grafana",
+        "OpenTelemetry"
       ]
     },
     {
-      "name": "Languages & stacks",
+      "name": "Frontend",
       "level": "",
       "keywords": [
-        "Assembly (32 & 64bit)",
-        "Haskell & FP ",
-        "Python, Ruby",
-        "C",
-        "vim",
-        "Bash, zsh"
+        "React",
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "Data",
+      "level": "",
+      "keywords": [
+        "PostgreSQL",
+        "MySQL",
+        "Redis",
+        "MongoDB",
+        "Elasticsearch",
+        "S3",
+        "GCS"
+      ]
+    },
+    {
+      "name": "Messaging",
+      "level": "",
+      "keywords": [
+        "RabbitMQ",
+        "Pub/Sub"
       ]
     }
   ],
