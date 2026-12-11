@@ -5,30 +5,28 @@ date: 2026-06-02
 tags: [taskcluster, firefox-ci, debugging, observability, agentic coding, security, gcp]
 ---
 
-Some tools look like they were vibe-coded in an afternoon. [`tc-logview`](https://github.com/taskcluster/tc-logview) could be seen as one of them: a small interface for searching and exploring [Taskcluster](https://github.com/taskcluster/taskcluster) and [Firefox-CI](https://firefox-ci-tc.services.mozilla.com/) logs - the thing you reach for when something breaks and you need to know why. The implementation is small. What isn't small is everything that had to happen before it could exist.
+[`tc-logview`](https://github.com/taskcluster/tc-logview) is a small tool for searching [Taskcluster](https://github.com/taskcluster/taskcluster) and [Firefox-CI](https://firefox-ci-tc.services.mozilla.com/) logs. You use it when something breaks and you need to find out why. It might look like something vibe-coded in an afternoon, and the code itself really is small. But it's built on about four years of debugging Taskcluster in production.
 
-For me that's closer to four years of debugging Taskcluster in production - opening GCP Logs Explorer, saving filters, comparing worker-manager behavior across pools, chasing provisioning failures, building dashboards, exporting metrics, and writing throwaway Python and Jupyter notebooks to automate the investigations that were too repetitive or too subtle to redo by hand every time.
+During those years I spent a lot of time in GCP Logs Explorer: saving filters, comparing worker-manager behavior across pools, chasing provisioning failures, building dashboards, exporting metrics. When an investigation got too repetitive to redo by hand, I wrote a Python script or a Jupyter notebook for it.
 
-## The questions, not the logs
+## Knowing what to ask
 
-Over the years that turned into a mental model of how Taskcluster behaves when something goes wrong. Not just *where* to look, but which question to ask next:
+Over time I got a feeling for how Taskcluster behaves when something goes wrong, and which question to ask next:
 
 > Was this worker never created, or created and then unable to claim work?<br/>
 > Did worker-manager decide not to provision it, or did the cloud provider reject the request?<br/>
 > Is this one failing task, one pool, one region - or a broader incident?<br/>
-> Is the system broken, slow, misconfigured, rate-limited, or behaving exactly as designed?
+> Is the system broken, slow, misconfigured, rate-limited, or working as designed?
 
-Taskcluster is a distributed system with a lot of moving parts - queue, auth, worker-manager, cloud worker, hardware workers, hooks, GitHub integration, secrets, object service and some more. A single user-visible failure can span several of them. Logs only help once you can connect them to the right question, and for a long time asking the right question meant knowing which logs existed, which fields mattered, and how to chain events across services. That knowledge lived in dashboards, in saved GCP filters, in notebooks - and mostly in my head.
+Taskcluster has a lot of moving parts - queue, auth, worker-manager, cloud workers, hardware workers, hooks, GitHub integration, secrets, object service and more. One failure that a user sees can involve several of them. To debug it you need to know which logs exist, which fields matter, and how to connect events between services. For a long time that knowledge was spread across dashboards, saved GCP filters, notebooks, and mostly my head.
 
-A debugging workflow that lives in one person's head doesn't scale. It creates **hidden ownership**: the next person to hit the same issue has to rediscover the path, or wait for the one who already knows where to look. `tc-logview` is my attempt to package that experience into something the rest of the team - RelOps, RelEng, Taskcluster maintainers - can use without first spending years accumulating the same context.
+That's a problem. If only one person knows how to debug something, the next person who hits the same issue has to figure it all out again, or wait for that one person. With `tc-logview` I wanted to package what I know so that the rest of the team - RelOps, RelEng, Taskcluster maintainers - can use it without spending years learning the same things.
 
-## It speaks Taskcluster, not just logs
+## It knows Taskcluster log types
 
-The part that makes `tc-logview` more than a nicer search box: it isn't a generic log grep. It knows the shape of Taskcluster's logs.
+Taskcluster services write structured logs with declared types, and each service publishes those definitions as a schema, for example [worker-manager logs](https://firefox-ci-tc.services.mozilla.com/references/references/worker-manager/v1/logs.json). The `sync` command downloads them ([one file per service](https://firefox-ci-tc.services.mozilla.com/references/references/)), so the tool knows which service emits which log type (`worker-stopped`, `task-claimed`, `hook-fire`, `monitor.error`) and which fields each one has.
 
-Taskcluster services emit structured logs with declared types, and each service publishes those definitions as a schema, for example [worker-manager logs](https://firefox-ci-tc.services.mozilla.com/references/references/worker-manager/v1/logs.json). The `sync` step fetches them - [one file per service](https://firefox-ci-tc.services.mozilla.com/references/references/) - so the tool knows which service emits which log type (`worker-stopped`, `task-claimed`, `hook-fire`, `monitor.error`) and what fields each one carries.
-
-So instead of hand-writing a GCP `jsonPayload` filter, you ask for a type and filter on its fields. First, see what a service can emit:
+So you don't need to write a GCP `jsonPayload` filter by hand. You pick a type and filter on its fields. First, list what a service can emit:
 
 ```console
 $ tc-logview list --service worker-manager
@@ -44,7 +42,7 @@ worker-manager  monitor.error               any      message, name, stack
 33 log types
 ```
 
-Then query one of those types and filter on a field. The tool expands that into the underlying GCP filter - the `jsonPayload` paths, the service name, the time window:
+Then query one of those types with a field filter. The tool turns that into the actual GCP filter with the `jsonPayload` paths, service name and time window:
 
 ```console
 $ tc-logview query -e fx-ci --type worker-stopped --where workerPoolId="gecko-t/t-linux-docker-amd"
@@ -59,7 +57,7 @@ TIMESTAMP             SERVICE         PROVIDER_ID      RUNNING_DURATION  WORKER_
 100 entries
 ```
 
-The same shape pulls recent errors across services:
+Same thing for recent errors across all services:
 
 ```console
 $ tc-logview query -e fx-ci --type monitor.error --since 1h --limit=5
@@ -77,44 +75,42 @@ TIMESTAMP             SERVICE         MESSAGE
 5 entries
 ```
 
-Without the schema, "search the logs" means already knowing the field names, which service emits them, and the filter syntax - the stuff that used to live in my saved filters and my head. It's also what lets an agent use it: it isn't guessing field names, it's reading from the same definitions the services publish.
+Without the schemas you'd have to already know the field names, which service writes them, and the filter syntax. That's exactly the stuff that used to live in my saved filters. The schemas also help when an AI agent runs the tool: it reads the same definitions the services publish, so it doesn't have to guess field names.
 
-Good debugging is rarely a single search anyway. It's iteration: ask, inspect, refine, narrow - until the system makes sense. That loop is also what an AI agent is good at, which is why the last few weeks went into making that access safe.
+Debugging is rarely one search. You run a query, look at the result, adjust it and run the next one. Agents are pretty good at that kind of loop, so I spent the last few weeks making sure they can do it safely.
 
-## Least privilege, by default
+## Read-only access
 
-Giving humans and agents a shared window into production logs is useful. It's also a great way to hurt yourself if you're careless about access.
+Giving people and agents access to production logs is useful, but you have to be careful about what else that access allows.
 
-I don't want a debugging tool to hold broad credentials. An agent with high-privilege access is one prompt injection or one careless moment away from a very bad day - and we read about exactly those days constantly: dropped production databases, deleted VMs, wiped backups. The blast radius of a log viewer should be simple: it can read logs. Nothing else.
+I don't want a debugging tool to have broad credentials. An agent with high-privilege access can do real damage after one prompt injection or one careless command, and there are plenty of stories about dropped production databases, deleted VMs and wiped backups. A log viewer should only be able to read logs.
 
-`tc-logview` supports the standard `gcloud auth application-default login` flow for everyday human use, plus access-token **impersonation** that hands the tool a narrowly scoped, short-lived identity - read-only, logs only. Whoever (or whatever) is driving it can read what they need to debug, and is structurally unable to touch anything else.
+`tc-logview` supports the usual `gcloud auth application-default login` flow for everyday use. It also supports access-token **impersonation**, which gives the tool a short-lived identity that can only read logs. Whoever runs it, a person or an agent, can read what they need for debugging and can't change anything.
 
-This is the same instinct I wrote about when I [deleted my WakaTime account](/2026/06/01/leaving-wakatime): tools should behave predictably and stay in their lane, and agents should run with the smallest blast radius you can give them. Read-only logs is a comfortable lane.
+I wrote about a similar idea when I [deleted my WakaTime account](/2026/06/01/leaving-wakatime): tools should do what they say and nothing more, and agents should get as little access as possible.
 
-## Where it shines: incidents and investigations
+## Incidents and investigations
 
-The day-to-day use is handy, but the tool really proves itself during incidents.
+I use it day to day, but it's most useful during incidents.
 
-Most of the time that's a technical failure: something broke and you need the root cause - which worker, which pool, which error. That's what the saved queries are for.
+Usually that's a technical failure: something broke and you need to find which worker, which pool, which error. The saved queries help a lot there.
 
-It is also a valuable tool for security audits. A report comes in that one of our services could allow remote code execution. You patch it, but then there's a harder question: was it abused? That means going back through the logs and accounting for every attempt - who, when, and whether anyone got further than the proof-of-concept in the report.
+It also turned out to be useful for security work. We got a report that one of our services could allow remote code execution. We patched it, but then we had to answer a harder question: did anyone abuse it? That means going back through the logs and checking every attempt - who, when, and whether anyone got further than the proof of concept from the report.
 
-This is slow, careful work, and an agent driving a read-only log tool turns out to be good at it. You point it at the time window and it does the searching: every request matching the vulnerable path, grouped by source, checked against the report. In our case it came back clean - the only attempts were from the researcher who reported it. By hand it would have taken a lot longer, right when you don't want to be slow.
+This is slow work, and an agent with read-only log access did it well. I gave it the time window and it searched for every request to the vulnerable path, grouped them by source and compared them with the report. The only attempts came from the researcher who reported it. Doing this by hand would have taken much longer, at a time when you really want an answer quickly. And because the credentials were read-only, I wasn't worried about letting an agent dig through production logs.
 
-It's the same ask-inspect-refine loop, just under pressure - and the read-only credentials are what make it OK to let an agent loose in production logs while it runs.
+## Being asked less
 
-## The selfish part: being asked less
+There's also a selfish reason, and honestly it's the main one for me.
 
-There's a selfish reason too, and it's the main driver for me.
+If you're the only person who can read production logs, everyone comes to you. That's nice for a while, then it starts eating your time. And when you're asleep or on holiday, nobody looks.
 
-When you're the only person who can read production logs, everyone comes to you. It feels good at first, then it just eats your time - and nothing gets looked at while you're asleep or on holiday.
+So a big goal of `tc-logview` was to hand that off. If a teammate can run the same query I would, they don't need to wait for me, and I don't need to drop what I'm doing. It's working: people ask me to look at logs much less often than before, and a few other teams started using it for their own work.
 
-So a big part of building `tc-logview` was handing that off. If a teammate can run the same query I would, they don't have to wait for me, and I don't have to drop what I'm doing to look. It worked - people ask me to dig through logs far less than they used to, and a few other teams picked it up for their own work too.
+## Looking back
 
-## What I actually learned
+Writing the code was quick. The years went into the investigations: manual at first, then a growing collection of Python queries ([taskcluster-investigator](https://github.com/lotas/taskcluster-investigator)), and slowly learning which log to check first and what normal looks like.
 
-The code was quick to write. What took years was the investigating behind it - manual at first, then a growing pile of saved Python queries ([taskcluster-investigator](https://github.com/lotas/taskcluster-investigator)) - slowly building up a sense of which log to check first and what "normal" even looks like.
+Now that knowledge is written down as [a set of skills](https://github.com/taskcluster/tc-logview/tree/main/.claude/skills/debug-tc-logs/examples) that ship with the tool: [debugging the Azure provider](https://github.com/taskcluster/tc-logview/blob/main/.claude/skills/debug-tc-logs/examples/azure-provider-debugging.md), [debugging a task failure](https://github.com/taskcluster/tc-logview/blob/main/.claude/skills/debug-tc-logs/examples/task-failure-debugging.md), finding [the 502s I wrote about before](/2024/03/15/gcp-load-balancer-502s), queue health, worker removals. Each one lists the steps, the queries to run, and the thresholds to worry about. Teammates can follow them, and so can agents.
 
-Finally this no longer lives only in my head. The investigation paths are written down as [a small library of skills](https://github.com/taskcluster/tc-logview/tree/main/.claude/skills/debug-tc-logs/examples) that ship with the tool - [debugging the Azure provider](https://github.com/taskcluster/tc-logview/blob/main/.claude/skills/debug-tc-logs/examples/azure-provider-debugging.md), [chasing down a task failure](https://github.com/taskcluster/tc-logview/blob/main/.claude/skills/debug-tc-logs/examples/task-failure-debugging.md), tracking down [the 502s I wrote about here](/2024/03/15/gcp-load-balancer-502s), queue health, worker removals - step by step, with the queries to run and the thresholds that should worry you. A teammate can follow them, and so can an agent.
-
-I moved it into the Taskcluster org in H1 2026, and people use it on real incidents now. It has never fixed a bug on its own. But when a distributed system breaks, the fix is usually the easy part - the hard part is working out what actually happened, and that's what all of this is for.
+I moved the project into the Taskcluster org in H1 2026, and people use it during real incidents now. It doesn't fix bugs by itself, but in my experience the fix is usually the easy part. Most of the time goes into figuring out what actually happened, and that's where this tool helps.
